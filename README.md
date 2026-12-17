@@ -1,6 +1,6 @@
 # Tahoe Bar
 
-Tahoe Bar is a native WPF menu bar for Windows 10 and 11. The x64 release includes its .NET desktop runtime. Open `release\TahoeBar.exe` directly and keep the bundled Inter license with the executable.
+Tahoe Bar is a native WPF menu bar for Windows 10 and 11. Download **TahoeBar-Setup-x64.exe** from [GitHub Releases](https://github.com/devtanush/tahoe-bar/releases/latest), run Setup, and open **Tahoe Bar** from Start. The installer includes Veil and the .NET desktop runtime.
 
 ## Controls
 
@@ -30,3 +30,5 @@ dotnet publish MenuBar.csproj -c Release -r win-x64 --self-contained true -p:Pub
 ```
 
 For an interactive desktop smoke test, publish a separate output with `-p:DesktopSmokeTest=true` and run it after exiting any other instance of Tahoe Bar. It opens a temporary test window and writes `verification.txt` and a bar preview beside the test executable before exiting. The normal release excludes the test code.
+
+To compile the installer, publish the companion from [Veil’s integration branch](https://github.com/devtanush/veil-on-screen-draw/tree/codex/tahoe-bar-integration) and place its self-contained `Veil.exe` next to `TahoeBar.exe` in `release`. Run Inno Setup's `ISCC.exe installer\TahoeBar.iss`. Supply `/DPackagesRoot=<path>` or `/DRuntimeVersion=<version>` if you published with a different NuGet cache or runtime patch.
