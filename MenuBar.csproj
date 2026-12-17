@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <AssemblyName>TahoeBar</AssemblyName>
+    <RootNamespace>TahoeBar</RootNamespace>
+    <Product>Tahoe Bar</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\*.ttf" />
+    <None Update="Assets\Inter-OFL.txt" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(DesktopSmokeTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);DESKTOP_SMOKE_TEST</DefineConstants>
+  </PropertyGroup>
+</Project>
