@@ -30,7 +30,6 @@ VersionInfoDescription=Tahoe Bar Setup
 [Files]
 Source: "..\release\TahoeBar.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\release\Veil.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\release\Assets\Inter-OFL.txt"; DestDir: "{app}\Licenses"; Flags: ignoreversion
 Source: "{#PackagesRoot}\microsoft.netcore.app.runtime.win-x64\{#RuntimeVersion}\LICENSE.TXT"; DestDir: "{app}\Licenses"; DestName: "dotnet-runtime-LICENSE.txt"; Flags: ignoreversion
 Source: "{#PackagesRoot}\microsoft.netcore.app.runtime.win-x64\{#RuntimeVersion}\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licenses"; DestName: "dotnet-runtime-THIRD-PARTY-NOTICES.txt"; Flags: ignoreversion
 Source: "{#PackagesRoot}\microsoft.windowsdesktop.app.runtime.win-x64\{#RuntimeVersion}\LICENSE"; DestDir: "{app}\Licenses"; DestName: "dotnet-desktop-LICENSE.txt"; Flags: ignoreversion

@@ -3,29 +3,37 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
   <Application.Resources>
-    <FontFamily x:Key="Inter">./Assets/#Inter 18pt, Segoe UI</FontFamily>
-    <SolidColorBrush x:Key="BarBackground" Color="#101012"/>
-    <SolidColorBrush x:Key="BarEdge" Color="#28282C"/>
-    <SolidColorBrush x:Key="PrimaryText" Color="#F3F3F5"/>
-    <SolidColorBrush x:Key="SecondaryText" Color="#B3B3BD"/>
-    <SolidColorBrush x:Key="Divider" Color="#34343A"/>
-    <Style TargetType="ContextMenu">
-      <Setter Property="FontFamily" Value="{StaticResource Inter}"/>
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
-      <Setter Property="Background" Value="#1B1B1F"/>
-      <Setter Property="BorderBrush" Value="#38383E"/>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="Theme/AmbientGraphite.xaml"/>
+      <ResourceDictionary Source="Theme/Symbols.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <Style TargetType="ContextMenu" BasedOn="{StaticResource SurfaceTypography}">
+      <Setter Property="FontSize" Value="{StaticResource BarTextSize}"/>
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+      <Setter Property="Background" Value="{StaticResource MenuBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuEdge}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="5"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+              <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style TargetType="MenuItem">
-      <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
       <Setter Property="Padding" Value="8,6,16,6"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
             <Border x:Name="Surface" Padding="{TemplateBinding Padding}" Background="Transparent"
-                    CornerRadius="4">
+                    CornerRadius="6">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="19"/>
@@ -40,7 +48,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Surface" Property="Background" Value="#36363D"/>
+                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverSurface}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Checkmark" Property="Visibility" Value="Visible"/>
@@ -53,5 +61,6 @@
         </Setter.Value>
       </Setter>
     </Style>
+    </ResourceDictionary>
   </Application.Resources>
 </Application>

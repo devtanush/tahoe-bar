@@ -9,11 +9,6 @@
     <Product>Tahoe Bar</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
-  <ItemGroup>
-    <Resource Include="Assets\*.ttf" />
-    <None Update="Assets\Inter-OFL.txt" CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-  </ItemGroup>
   <PropertyGroup Condition="'$(DesktopSmokeTest)' == 'true'">
     <DefineConstants>$(DefineConstants);DESKTOP_SMOKE_TEST</DefineConstants>
   </PropertyGroup>

@@ -8,10 +8,15 @@ Tahoe Bar is a native WPF menu bar for Windows 10 and 11. Download **TahoeBar-Se
 - **Restart** returns to the configured duration and leaves the countdown paused.
 - Click the countdown to edit the minutes in place. Press **Enter** to save or **Esc** to cancel. You can enter whole minutes or a duration in `MM:SS` format.
 - Right-click anywhere on the bar for **Edit timer duration**, **Start with Windows**, and **Exit Tahoe Bar**.
+- Click the chevron beside the clock to view the Windows system tray. Visible controls are read directly from Windows. Hidden app icons use Windows' saved notification icons for running processes, so the Windows flyout stays closed while Tahoe Bar opens. Click an icon to activate it or right-click to open its native menu when available.
 
 The initial duration is 25 minutes. Enter a value from `00:01` to `99:59` to change it. Saving a new duration resets the timer and leaves it paused. Every monitor shows the same countdown. The clock always uses 12-hour time with AM or PM. The time zone, weekday, and date follow Windows.
 
 Startup is off by default. Move the executable to its permanent location before enabling startup because Windows records the full executable path. The bar reserves the top of each display through Windows AppBars. It yields when Windows announces an exclusive full-screen app.
+
+The 26 logical-pixel bar uses a 10% white tint, and the frosted menus use a 30% black tint with stronger background blur and adaptive monochrome symbols and text. If Windows transparency is disabled, Tahoe Bar uses an opaque neutral surface.
+
+The typography requires system-installed SF Pro Text Regular, Medium and Semibold. The application does not include or distribute Apple font files. Use of these fonts on Windows requires separate permission under Apple's font licensing terms. If the required faces are missing, Tahoe Bar displays a message at startup.
 
 ## Veil annotations
 

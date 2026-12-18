@@ -104,6 +104,57 @@ internal static class Native
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int virtualKey);
 
+    [DllImport("user32.dll")]
+    public static extern int GetMessageTime();
+
+    internal static bool ClickScreenPoint(int x, int y, bool rightButton)
+    {
+        int width = GetSystemMetrics(78), height = GetSystemMetrics(79);
+        if (width < 2 || height < 2) return false;
+        int normalizedX = (int)Math.Round((x - GetSystemMetrics(76)) * 65535.0 / (width - 1));
+        int normalizedY = (int)Math.Round((y - GetSystemMetrics(77)) * 65535.0 / (height - 1));
+        var inputs = new[]
+        {
+            new Input { Mouse = new MouseInput { X = normalizedX, Y = normalizedY, Flags = 0xC001 } },
+            new Input { Mouse = new MouseInput { Flags = rightButton ? 0x0008u : 0x0002u } },
+            new Input { Mouse = new MouseInput { Flags = rightButton ? 0x0010u : 0x0004u } }
+        };
+        return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) == inputs.Length;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input { public uint Type; public MouseInput Mouse; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInput
+    {
+        public int X, Y;
+        public uint Data, Flags, Time;
+        public nuint ExtraInfo;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint SendInput(uint count, Input[] inputs, int size);
+
+    internal static void DismissMenu()
+    {
+        KeybdEvent(0x1B, 0, 0, 0);
+        KeybdEvent(0x1B, 0, 2, 0);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "keybd_event")]
+    private static extern void KeybdEvent(byte key, byte scan, uint flags, nuint extra);
+
+    internal static nint WindowAtPoint(int x, int y) => GetAncestor(WindowFromPoint(new ScreenPoint { X = x, Y = y }), 2);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScreenPoint { public int X, Y; }
+
+    [DllImport("user32.dll")]
+    private static extern nint WindowFromPoint(ScreenPoint point);
+    [DllImport("user32.dll")]
+    private static extern nint GetAncestor(nint hwnd, uint flags);
+
     public static void Place(nint hwnd, Rect rect, bool fullscreen)
     {
         const uint noActivate = 0x0010;

@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+  <FontFamily x:Key="InterfaceFont">SF Pro Text</FontFamily>
+  <sys:Double x:Key="BarTextSize">13</sys:Double>
+  <sys:Double x:Key="DateTextSize">12.5</sys:Double>
+  <sys:Double x:Key="NumeralTextSize">13.5</sys:Double>
+  <sys:Double x:Key="MenuTitleSize">12.5</sys:Double>
+  <sys:Double x:Key="MenuLabelSize">11</sys:Double>
+  <sys:Double x:Key="MenuDetailSize">12</sys:Double>
+  <Style x:Key="SurfaceTypography" TargetType="Control">
+    <Setter Property="FontFamily" Value="{StaticResource InterfaceFont}"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+    <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale"/>
+    <Setter Property="TextOptions.TextHintingMode" Value="Fixed"/>
+    <Setter Property="UseLayoutRounding" Value="True"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+  </Style>
+  <SolidColorBrush x:Key="BarBackground" Color="#E5E5E5"/>
+  <SolidColorBrush x:Key="AmbientBarTint" Color="#1AFFFFFF"/>
+  <SolidColorBrush x:Key="AmbientMenuTint" Color="#4D000000"/>
+  <SolidColorBrush x:Key="MenuBackground" Color="#E5E5E5"/>
+  <SolidColorBrush x:Key="MenuEdge" Color="#30000000"/>
+  <SolidColorBrush x:Key="PrimaryText" Color="#181818"/>
+  <SolidColorBrush x:Key="SecondaryText" Color="#292929"/>
+  <SolidColorBrush x:Key="QuietText" Color="#434343"/>
+  <SolidColorBrush x:Key="HoverSurface" Color="#12000000"/>
+  <SolidColorBrush x:Key="HoverInk" Color="#000000"/>
+  <SolidColorBrush x:Key="PressedSurface" Color="#22000000"/>
+  <SolidColorBrush x:Key="SelectedSurface" Color="#1A000000"/>
+  <SolidColorBrush x:Key="FocusEdge" Color="#70000000"/>
+  <SolidColorBrush x:Key="CompletedText" Color="#14602E"/>
+  <SolidColorBrush x:Key="CompletionDot" Color="#22783C"/>
+  <SolidColorBrush x:Key="PendingDot" Color="#66000000"/>
+  <SolidColorBrush x:Key="EditorSurface" Color="#B0FFFFFF"/>
+  <SolidColorBrush x:Key="EditorEdge" Color="#70000000"/>
+  <SolidColorBrush x:Key="IconWell" Color="#0E000000"/>
+</ResourceDictionary>

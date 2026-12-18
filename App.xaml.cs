@@ -7,6 +7,7 @@ using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace TahoeBar;
@@ -41,6 +42,18 @@ public partial class App : Application
             return;
         }
 
+        var font = (FontFamily)FindResource("InterfaceFont");
+        if (!new[] { FontWeights.Normal, FontWeights.Medium, FontWeights.SemiBold }.All(weight =>
+            new Typeface(font, FontStyles.Normal, weight, FontStretches.Normal).TryGetGlyphTypeface(out var face) &&
+            face.FamilyNames.Values.Contains(font.Source) && face.Weight == weight &&
+            face.StyleSimulations == StyleSimulations.None))
+        {
+            MessageBox.Show("Tahoe Bar requires SF Pro Text Regular, Medium and Semibold. Install the separately licensed font files in Windows Settings > Personalization > Fonts, then restart Tahoe Bar.",
+                "Tahoe Bar", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown(1);
+            return;
+        }
+
         tick.Tick += (_, _) => Refresh();
         legacyVeil = new VeilIntegration.LegacyObserver(QueueLegacyVeilRefresh);
         layout.Tick += (_, _) =>
@@ -52,7 +65,11 @@ public partial class App : Application
         Refresh();
         tick.Start();
 #if DESKTOP_SMOKE_TEST
-        _ = DesktopSmoke.Run(this, bars, countdown);
+        _ = e.Args.Contains("--visual-only", StringComparer.Ordinal)
+            ? AmbientVisualSmoke.Run(this, bars)
+            : e.Args.Contains("--tray-only", StringComparer.Ordinal)
+                ? DesktopSmoke.RunTrayOnly(this, bars)
+                : DesktopSmoke.Run(this, bars, countdown);
 #endif
     }
 
