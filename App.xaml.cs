@@ -65,7 +65,9 @@ public partial class App : Application
         Refresh();
         tick.Start();
 #if DESKTOP_SMOKE_TEST
-        _ = e.Args.Contains("--visual-only", StringComparer.Ordinal)
+        _ = e.Args.Contains("--veil-only", StringComparer.Ordinal)
+            ? DesktopSmoke.RunVeilOnly(this, bars)
+            : e.Args.Contains("--visual-only", StringComparer.Ordinal)
             ? AmbientVisualSmoke.Run(this, bars)
             : e.Args.Contains("--tray-only", StringComparer.Ordinal)
                 ? DesktopSmoke.RunTrayOnly(this, bars)
@@ -145,7 +147,10 @@ public partial class App : Application
         legacyVeil?.Connect();
         bool drawing = VeilIntegration.IsDrawing;
         foreach (var bar in bars.Values)
+        {
             bar.RenderVeil(drawing, openingVeil);
+            if (drawing) bar.KeepAboveVeil();
+        }
     }
 
     private void QueueLegacyVeilRefresh()

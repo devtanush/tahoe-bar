@@ -169,6 +169,10 @@ public partial class BarWindow : Window
 
     internal void KeepAboveVeil()
     {
+        // Veil's annotation canvas can trigger Explorer's full-screen AppBar notification.
+        // It is an annotation layer and should never make the bar yield.
+        if (VeilIntegration.IsDrawing)
+            fullscreen = false;
         if (!fullscreen)
         {
             Native.Raise(handle);
@@ -197,7 +201,7 @@ public partial class BarWindow : Window
                     app.QueueLayout();
                     break;
                 case Native.FullScreenChanged:
-                    fullscreen = lParam != 0;
+                    fullscreen = lParam != 0 && !VeilIntegration.IsDrawing;
                     if (applied is Native.Rect bounds)
                         Native.Place(handle, bounds, fullscreen);
                     break;

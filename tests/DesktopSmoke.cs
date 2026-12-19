@@ -223,6 +223,101 @@ internal static class DesktopSmoke
         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
     }
 
+    public static async Task RunVeilOnly(App app, Dictionary<string, BarWindow> bars)
+    {
+        var results = new List<string>();
+        int failed = 0;
+        void Check(bool pass, string message)
+        {
+            results.Add($"{(pass ? "PASS" : "FAIL")} {message}");
+            if (!pass) failed++;
+        }
+        Window? backdrop = null;
+        try
+        {
+            var bar = bars.Values.First();
+            var handle = new WindowInteropHelper(bar).Handle;
+            var monitor = Native.GetMonitors().First();
+            backdrop = new Window { Title = "Veil visual verification", WindowStyle = WindowStyle.None,
+                ShowInTaskbar = false, ShowActivated = false, Background = new SolidColorBrush(Color.FromRgb(160, 160, 160)) };
+            backdrop.Show();
+            Native.Place(new WindowInteropHelper(backdrop).Handle, monitor.Bounds, false);
+            bar.KeepAboveVeil();
+            await Task.Delay(400);
+            Invoke(bar.VeilButton);
+            Check(await WaitUntil(() => VeilIntegration.IsDrawing && FindWindow(null, "Veil · Tools") is var w && w != 0 && IsWindowVisible(w), 15000),
+                "Tahoe launches the integrated Veil toolbar");
+
+            bool BarClickable() => Native.WindowAtPoint(monitor.Bounds.Left + 40, monitor.Bounds.Top + 12) == handle;
+            nint toolbar = FindWindow(null, "Veil · Tools");
+            nint canvas = FindWindow(null, "Veil · Canvas");
+            GetWindowRect(canvas, out var canvasBounds);
+            Check(canvas != 0 && canvasBounds.Top >= monitor.Bounds.Top + BarWindow.PixelHeight(monitor.Dpi), "Veil drawing canvas excludes Tahoe's reserved region");
+            Check(BarClickable(), "Tahoe remains visible and clickable in drawing mode");
+            GetWindowRect(toolbar, out var bounds);
+            await Task.Delay(300);
+            AmbientVisualSmoke.SaveScreen(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, "veil-toolbar.png");
+
+            AutomationElement Tool(string label) => AutomationElement.FromHandle(toolbar).FindFirst(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.NameProperty, label));
+            async Task<bool> Choose(string label)
+            {
+                var button = Tool(label);
+                if (button is null) return false;
+                var rect = button.Current.BoundingRectangle;
+                int x = (int)(rect.Left + rect.Width / 2), y = (int)(rect.Top + rect.Height / 2);
+                if (Native.WindowAtPoint(x, y) != toolbar || !Native.ClickScreenPoint(x, y, false)) return false;
+                return await WaitUntil(() => Tool(label)?.Current.ItemStatus == "Selected", 1500);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Check(await Choose("Cursor") && (GetWindowLong(canvas, -20) & 0x20) != 0 && BarClickable(),
+                    $"cursor switch {i + 1} makes the canvas click-through without hiding Tahoe");
+                Check(await Choose("Pen · Click again for color and width") && (GetWindowLong(canvas, -20) & 0x20) == 0,
+                    $"pen switch {i + 1} restores drawing input");
+            }
+            var penBounds = Tool("Pen · Click again for color and width").Current.BoundingRectangle;
+            SetCursorPos((int)(penBounds.Left + penBounds.Width / 2), (int)(penBounds.Top + penBounds.Height / 2));
+            await Task.Delay(120);
+            nint lastCursor = 0;
+            bool stable = true;
+            for (int i = 0; i < 12; i++)
+            {
+                var info = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+                if (GetCursorInfo(ref info))
+                {
+                    if (lastCursor != 0 && lastCursor != info.Cursor) stable = false;
+                    lastCursor = info.Cursor;
+                }
+                await Task.Delay(25);
+            }
+            Check(stable && lastCursor != 0, "toolbar hover cursor stays stable across repeated samples");
+
+            for (int n = 0; n < 3; n++)
+            {
+                Invoke(bar.VeilButton);
+                Check(await WaitUntil(() => !VeilIntegration.IsDrawing, 3000) && BarClickable(), $"Tahoe toggle {n + 1} exits drawing mode");
+                var pill = FindWindow(null, "Veil · Handle");
+                GetWindowRect(pill, out var pillBounds);
+                Native.ClickScreenPoint((pillBounds.Left + pillBounds.Right) / 2, (pillBounds.Top + pillBounds.Bottom) / 2, false);
+                Check(await WaitUntil(() => VeilIntegration.IsDrawing, 3000) && BarClickable(), $"desktop Veil handle {n + 1} opens drawing without hiding Tahoe");
+                await Task.Delay(250);
+                GetWindowRect(toolbar, out bounds);
+                AmbientVisualSmoke.SaveScreen(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, $"veil-toolbar-reopen-{n + 1}.png");
+            }
+            Invoke(bar.VeilButton);
+            Check(await WaitUntil(() => !VeilIntegration.IsDrawing, 3000), "Veil returns to its inactive handle");
+        }
+        catch (Exception exception) { results.Add(exception.ToString()); failed++; }
+        finally
+        {
+            backdrop?.Close();
+            File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "verification-veil-polish.txt"), results);
+            app.Shutdown(failed == 0 ? 0 : 1);
+        }
+    }
+
     public static async Task RunTrayOnly(App app, Dictionary<string, BarWindow> bars)
     {
         var results = new List<string>();
@@ -439,6 +534,11 @@ internal static class DesktopSmoke
 
     [DllImport("user32.dll")]
     private static extern bool SetCursorPos(int x, int y);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorInfo { public int Size, Flags; public nint Cursor; public ScreenPoint Position; }
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorInfo(ref CursorInfo info);
 
     [DllImport("user32.dll")]
     private static extern uint SendInput(uint count, ref Input input, int size);

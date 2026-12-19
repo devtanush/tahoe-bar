@@ -168,8 +168,7 @@ internal static class Native
     {
         const uint noSize = 0x0001, noMove = 0x0002, noActivate = 0x0010, noOwnerZOrder = 0x0200;
         const uint flags = noSize | noMove | noActivate | noOwnerZOrder;
-        // Reinsert the bar at the front of the topmost band without activating it.
-        SetWindowPos(hwnd, -2, 0, 0, 0, 0, flags);
+        // Raise within the topmost band without briefly demoting the window.
         SetWindowPos(hwnd, -1, 0, 0, 0, 0, flags);
     }
 

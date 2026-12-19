@@ -25,23 +25,25 @@ internal static class VeilIntegration
         get
         {
             nint command = FindWindow(null, CommandWindow);
-            if (command != 0)
-                return GetProp(command, DrawingMode) == 2;
-
-            nint legacy = LegacyHandle;
-            if (legacy == 0)
-                return false;
-
-            GetWindowThreadProcessId(legacy, out uint process);
-            for (nint canvas = FindWindowEx(0, 0, null, CanvasWindow); canvas != 0;
-                 canvas = FindWindowEx(0, canvas, null, CanvasWindow))
-            {
-                GetWindowThreadProcessId(canvas, out uint canvasProcess);
-                if (canvasProcess == process && IsWindowVisible(canvas))
-                    return true;
-            }
-            return false;
+            if (command != 0 && GetProp(command, DrawingMode) == 2)
+                return true;
+            return HasVisibleCanvas(command != 0 ? command : LegacyHandle);
         }
+    }
+
+    private static bool HasVisibleCanvas(nint command)
+    {
+        if (command == 0) return false;
+        GetWindowThreadProcessId(command, out uint process);
+        if (process == 0) return false;
+        for (nint canvas = FindWindowEx(0, 0, null, CanvasWindow); canvas != 0;
+             canvas = FindWindowEx(0, canvas, null, CanvasWindow))
+        {
+            GetWindowThreadProcessId(canvas, out uint canvasProcess);
+            if (canvasProcess == process && IsWindowVisible(canvas))
+                return true;
+        }
+        return false;
     }
 
     internal static async Task<string?> ToggleAsync()
