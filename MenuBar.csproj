@@ -7,6 +7,7 @@
     <AssemblyName>TahoeBar</AssemblyName>
     <RootNamespace>TahoeBar</RootNamespace>
     <Product>Tahoe Bar</Product>
+    <Version>1.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <PropertyGroup Condition="'$(DesktopSmokeTest)' == 'true'">
