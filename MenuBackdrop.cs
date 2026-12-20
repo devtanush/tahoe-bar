@@ -65,25 +65,89 @@ internal static class MenuBackdrop
         return brush;
     }
 
-    internal static bool NeedsLightText(Rect bounds)
+    internal static Color[]? ReadBarColors(Native.Rect bounds)
     {
-        if (bounds.Width < 1 || bounds.Height < 1) return false;
-        var pixels = Capture((int)bounds.Left, (int)bounds.Top, (int)bounds.Width, (int)bounds.Height, 4, 2);
-        if (pixels is null) return false;
-        return NeedsLightText(pixels);
+        int width = bounds.Right - bounds.Left;
+        int height = bounds.Bottom - bounds.Top;
+        if (width < 1 || height < 2) return null;
+        int count = Math.Clamp(width / 32, 2, 128);
+        // The outer pixel rows have the bar's tint but no text or button graphics.
+        // Sampling them prevents the foreground itself from influencing contrast.
+        var top = Capture(bounds.Left, bounds.Top, width, 1, count, 1);
+        var bottom = Capture(bounds.Left, bounds.Bottom - 1, width, 1, count, 1);
+        if (top is null || bottom is null) return null;
+        var samples = new Color[count];
+        for (int i = 0; i < count; i++)
+        {
+            int p = i * 4;
+            samples[i] = Color.FromRgb((byte)((top[p + 2] + bottom[p + 2]) / 2),
+                (byte)((top[p + 1] + bottom[p + 1]) / 2), (byte)((top[p] + bottom[p]) / 2));
+        }
+        return samples;
+    }
+
+    internal static Color? ReadCaptionColor(nint window, Native.Rect caption)
+    {
+        int width = caption.Right - caption.Left;
+        int height = caption.Bottom - caption.Top;
+        // Keep away from the icon, window title and caption buttons. The median
+        // tolerates a few tab labels and other custom chrome details.
+        int x = caption.Left + width / 4;
+        int sampleWidth = width / 2;
+        int y = caption.Top + height / 2;
+        if (Native.WindowAtPoint(x, y) != window ||
+            Native.WindowAtPoint(x + sampleWidth - 1, y) != window ||
+            Native.WindowAtPoint(x + sampleWidth / 2, y) != window) return null;
+
+        const int count = 15;
+        var pixels = Capture(x, y, sampleWidth, Math.Max(1, height / 4), count, 1);
+        if (pixels is null) return null;
+        var red = new byte[count]; var green = new byte[count]; var blue = new byte[count];
+        for (int i = 0; i < count; i++)
+        {
+            red[i] = pixels[i * 4 + 2]; green[i] = pixels[i * 4 + 1]; blue[i] = pixels[i * 4];
+        }
+        Array.Sort(red); Array.Sort(green); Array.Sort(blue);
+        var color = Color.FromRgb(red[count / 2], green[count / 2], blue[count / 2]);
+        int similar = 0;
+        for (int i = 0; i < count; i++)
+            if (Math.Abs(pixels[i * 4 + 2] - color.R) <= 24 &&
+                Math.Abs(pixels[i * 4 + 1] - color.G) <= 24 && Math.Abs(pixels[i * 4] - color.B) <= 24)
+                similar++;
+        return similar >= 9 ? color : null;
+    }
+
+    internal sealed record ContrastStrip(int Left, int Width, double[] Samples)
+    {
+        internal double Luminance(double start, double end)
+        {
+            int first = Math.Clamp((int)Math.Floor((start - Left) * Samples.Length / Width), 0, Samples.Length - 1);
+            int last = Math.Clamp((int)Math.Ceiling((end - Left) * Samples.Length / Width), first + 1, Samples.Length);
+            double sum = 0;
+            for (int i = first; i < last; i++) sum += Samples[i];
+            return sum / (last - first);
+        }
     }
 
     private static bool NeedsLightText(byte[] pixels)
     {
         double luminance = 0;
+        for (int i = 0; i < pixels.Length; i += 4)
+            luminance += PixelLuminance(pixels, i);
+        return luminance / (pixels.Length / 4) < .192;
+    }
+
+    private static double PixelLuminance(byte[] pixels, int i) =>
+        Luminance(Color.FromRgb(pixels[i + 2], pixels[i + 1], pixels[i]));
+
+    internal static double Luminance(Color color)
+    {
         static double Linear(byte channel)
         {
             double value = channel / 255.0;
             return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4);
         }
-        for (int i = 0; i < pixels.Length; i += 4)
-            luminance += .2126 * Linear(pixels[i + 2]) + .7152 * Linear(pixels[i + 1]) + .0722 * Linear(pixels[i]);
-        return luminance / (pixels.Length / 4) < .22;
+        return .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
     }
 
     private static byte[]? Capture(int x, int y, int width, int height, int columns, int rows)

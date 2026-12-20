@@ -7,9 +7,13 @@
     <AssemblyName>TahoeBar</AssemblyName>
     <RootNamespace>TahoeBar</RootNamespace>
     <Product>Tahoe Bar</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
+    <ApplicationIcon>Assets\TahoeBar.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\TahoeBar.ico"/>
+  </ItemGroup>
   <PropertyGroup Condition="'$(DesktopSmokeTest)' == 'true'">
     <DefineConstants>$(DefineConstants);DESKTOP_SMOKE_TEST</DefineConstants>
   </PropertyGroup>

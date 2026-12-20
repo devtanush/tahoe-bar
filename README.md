@@ -8,13 +8,13 @@ Tahoe Bar is a native WPF menu bar for Windows 10 and 11. Download **TahoeBar-Se
 - **Restart** returns to the configured duration and leaves the countdown paused.
 - Click the countdown to edit the minutes in place. Press **Enter** to save or **Esc** to cancel. You can enter whole minutes or a duration in `MM:SS` format.
 - Right-click anywhere on the bar for **Edit timer duration**, **Start with Windows**, and **Exit Tahoe Bar**.
-- Click the chevron beside the clock to view the Windows system tray. Visible controls are read directly from Windows. Hidden app icons use Windows' saved notification icons for running processes, so the Windows flyout stays closed while Tahoe Bar opens. Click an icon to activate it or right-click to open its native menu when available.
+- Click the pin beside the Veil pen to keep Tahoe Bar visible over fullscreen apps. When unpinned, move the pointer to the top edge to reveal the bar and move away to hide it. **Ctrl+Alt+T** focuses the bar on the pointer's monitor (when the shortcut is available), and **Esc** releases that focus.
 
 The initial duration is 25 minutes. Enter a value from `00:01` to `99:59` to change it. Saving a new duration resets the timer and leaves it paused. Every monitor shows the same countdown. The clock always uses 12-hour time with AM or PM. The time zone, weekday, and date follow Windows.
 
-Startup is off by default. Move the executable to its permanent location before enabling startup because Windows records the full executable path. The bar reserves the top of each display through Windows AppBars. It yields when Windows announces an exclusive full-screen app.
+Startup is off by default. When enabled, Tahoe Bar registers a per-user Windows logon task without a launch delay. If Task Scheduler is unavailable, it uses the Windows startup registry entry. The bar reserves the top of each display through Windows AppBars and auto-hides independently on displays occupied by fullscreen apps unless pinned. Hover, the open settings menu and keyboard focus keep it revealed.
 
-The 26 logical-pixel bar uses a 10% white tint, and the frosted menus use a 30% black tint with stronger background blur and adaptive monochrome symbols and text. If Windows transparency is disabled, Tahoe Bar uses an opaque neutral surface.
+The 26 logical-pixel bar follows the active window's title-bar color on that display when Windows exposes a caption color or its visible chrome can be sampled. On the desktop the background is fully transparent. Applications with unavailable title colors and fullscreen hover reveal use solid black with light controls. Each side shares a contrast palette for text, icons and controls, with adaptive green completion indicators. Color and fullscreen reveal transitions respect Windows' animation setting. The frosted settings menu uses a 30% black tint and stronger background blur. If Windows transparency is disabled, the settings menu uses an opaque Windows theme surface.
 
 The typography requires system-installed SF Pro Text Regular, Medium and Semibold. The application does not include or distribute Apple font files. Use of these fonts on Windows requires separate permission under Apple's font licensing terms. If the required faces are missing, Tahoe Bar displays a message at startup.
 
@@ -31,7 +31,7 @@ Hold **Maths** or **Science** for one second to record that subject’s quota as
 Use a Windows .NET SDK that supports .NET 8:
 
 ```powershell
-dotnet publish MenuBar.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o release
+dotnet publish MenuBar.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o release
 ```
 
 For an interactive desktop smoke test, publish a separate output with `-p:DesktopSmokeTest=true` and run it after exiting any other instance of Tahoe Bar. It opens a temporary test window and writes `verification.txt` and a bar preview beside the test executable before exiting. The normal release excludes the test code.

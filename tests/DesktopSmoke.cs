@@ -40,6 +40,10 @@ internal static class DesktopSmoke
             Check(monitors.Count > 0 && bars.Count == monitors.Count, $"{bars.Count} bar(s) on {monitors.Count} monitor(s)");
             var monitor = monitors.First(m => m.Bounds.Left == 0 && m.Bounds.Top == 0);
             var bar = bars[monitor.Device];
+            // Core control verification must remain visible even if a user has a
+            // fullscreen application open behind the isolated smoke-test instance.
+            if (!app.Pinned) app.TogglePin(bar);
+            await Task.Delay(300);
             var handle = new WindowInteropHelper(bar).Handle;
             GetWindowRect(handle, out var rect);
             Check(rect.Left == monitor.Bounds.Left && rect.Right == monitor.Bounds.Right &&
@@ -52,8 +56,11 @@ internal static class DesktopSmoke
             var now = DateTimeOffset.Now;
             var format = CultureInfo.CurrentCulture;
             Check(bar.ClockText.Text == App.FormatClock(now, format) && bar.DayText.Text == now.ToString("dddd", format) &&
-                  bar.DateText.Text == now.ToString("M", format),
+                  bar.DateText.Text == App.FormatDate(now, format),
                 $"clock matches Windows regional time ({bar.ClockText.Text} | {bar.DayText.Text} | {bar.DateText.Text})");
+            Check(bar.ClockText.FontSize == bar.DayText.FontSize && bar.ClockText.FontSize == bar.DateText.FontSize &&
+                bar.ClockText.FontWeight == FontWeights.Normal && bar.RightItems.Children.Count == 3,
+                "clock and date share regular typography with no comma separator");
             var format24 = (CultureInfo)CultureInfo.InvariantCulture.Clone();
             format24.DateTimeFormat.ShortTimePattern = "HH:mm";
             var midnight = new DateTimeOffset(2026, 12, 18, 0, 5, 0, TimeSpan.Zero);
@@ -162,9 +169,6 @@ internal static class DesktopSmoke
                 "holding Science adds it without replacing the Maths completion");
             Check(Preferences.LoadQuotas(today.AddDays(1)) == Quotas.None,
                 "the next date begins fresh without removing the current day’s record");
-
-            await VerifyTray(app, bar, Check);
-
             if (File.Exists(Path.Combine(AppContext.BaseDirectory, "Veil.exe")))
             {
                 var legacy = VeilIntegration.LegacyHandle;
@@ -236,6 +240,7 @@ internal static class DesktopSmoke
         try
         {
             var bar = bars.Values.First();
+            if (!app.Pinned) app.TogglePin(bar);
             var handle = new WindowInteropHelper(bar).Handle;
             var monitor = Native.GetMonitors().First();
             backdrop = new Window { Title = "Veil visual verification", WindowStyle = WindowStyle.None,
@@ -316,119 +321,6 @@ internal static class DesktopSmoke
             File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "verification-veil-polish.txt"), results);
             app.Shutdown(failed == 0 ? 0 : 1);
         }
-    }
-
-    public static async Task RunTrayOnly(App app, Dictionary<string, BarWindow> bars)
-    {
-        var results = new List<string>();
-        int failed = 0;
-        void Check(bool pass, string message)
-        {
-            results.Add($"{(pass ? "PASS" : "FAIL")} {message}");
-            if (!pass)
-                failed++;
-        }
-        try
-        {
-            await Task.Delay(500);
-            var bar = bars.Values.First();
-            await VerifyTray(app, bar, Check);
-            await VerifyTrayContextMenu(bar, Check);
-        }
-        catch (Exception error)
-        {
-            results.Add(error.ToString());
-            failed++;
-        }
-        finally
-        {
-            File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "verification-tray.txt"), results);
-            app.Shutdown(failed == 0 ? 0 : 1);
-        }
-    }
-
-    private static async Task VerifyTray(App app, BarWindow bar, Action<bool, string> check)
-    {
-        bar.KeepAboveVeil();
-        await Task.Run(TrayCatalog.CloseWindowsOverflow);
-        await Task.Delay(200);
-        bool nativeFlyoutOpened = false;
-        await ClickScreen(bar.TrayButton);
-        check(await WaitUntil(() =>
-        {
-            var native = FindWindow("TopLevelWindowForOverflowXamlIsland", null!);
-            nativeFlyoutOpened |= native != 0 && IsWindowVisible(native);
-            return bar.TrayPopup.IsOpen;
-        }, 7000), "the system tray button opens the dropdown");
-        check(!nativeFlyoutOpened, "the Windows overflow stays closed while the custom dropdown loads");
-        await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        var apps = bar.TrayPanel.AppIcons.Items.Cast<TrayEntry>().ToArray();
-        var controls = bar.TrayPanel.SystemIcons.Items.Cast<TrayEntry>().ToArray();
-        check(apps.Length + controls.Length > 0,
-            $"dropdown contains Windows tray entries ({apps.Length} apps, {controls.Length} controls)");
-        check(apps.Concat(controls).All(item => !string.IsNullOrEmpty(item.Name)), "tray entries have their accessible names");
-        check(apps.Count(item => item.HasIcon) > 0 || apps.Length == 0, "notification icons have images");
-        if (bar.TrayPopup.IsOpen)
-        {
-            SavePreview(bar.TrayPanel, "verification-tray.png");
-            var source = (HwndSource)PresentationSource.FromVisual(bar.TrayPanel);
-            var point = bar.TrayPanel.PointToScreen(new Point(30, 25));
-            var target = new ScreenPoint { X = (int)point.X, Y = (int)point.Y };
-            bool clickable = await WaitUntil(() => GetAncestor(WindowFromPoint(target), 2) == source.Handle, 1000);
-            var hit = GetAncestor(WindowFromPoint(target), 2);
-            var title = new StringBuilder(128);
-            GetWindowText(hit, title, title.Capacity);
-            check(clickable, $"the dropdown's native window is visible and clickable (hit {title}, point {target.X},{target.Y})");
-            await ClickScreen(bar.TrayButton);
-            await Task.Delay(700);
-            check(!bar.TrayPopup.IsOpen, "a second physical click dismisses the dropdown without reopening it");
-            await ClickScreen(bar.TrayButton);
-            check(await WaitUntil(() => bar.TrayPopup.IsOpen, 4000), "a third physical click opens the dropdown again");
-        }
-        bar.TrayPopup.IsOpen = false;
-    }
-
-    private static async Task VerifyTrayContextMenu(BarWindow bar, Action<bool, string> check)
-    {
-        await ClickScreen(bar.TrayButton);
-        if (!await WaitUntil(() => bar.TrayPopup.IsOpen, 4000))
-        {
-            check(false, "tray opens for app context menu test");
-            return;
-        }
-        var entry = bar.TrayPanel.AppIcons.Items.Cast<TrayEntry>().FirstOrDefault(e => e.DisplayName == "ChatGPT");
-        if (entry is null) return;
-        await bar.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        var tile = bar.TrayPanel.AppIcons.ItemContainerGenerator.ContainerFromItem(entry) as FrameworkElement;
-        if (tile is null) { check(false, "ChatGPT tray tile is realized"); return; }
-        await bar.OpenTrayContextMenu(entry);
-        bool menu = await WaitUntil(() => bar.TrayPopup.IsOpen && bar.TrayPanel.AppMenuView.IsVisible, 10000);
-        var commands = bar.TrayPanel.AppCommands.Items.Cast<TrayCommand>().ToArray();
-        check(menu && commands.Length > 0, $"right-clicking ChatGPT opens its actual controls inside Tahoe ({string.Join(", ", commands.Select(c => c.Name))})");
-        var native = FindWindow("TopLevelWindowForOverflowXamlIsland", null!);
-        check(native == 0 || !IsWindowVisible(native), "Windows overflow is closed when the Tahoe app menu appears");
-        await Task.Delay(250);
-        var monitor = Native.GetMonitors().First();
-        AmbientVisualSmoke.SaveScreen(monitor.Bounds.Left, monitor.Bounds.Top,
-            monitor.Bounds.Right-monitor.Bounds.Left, 500, "verification-context-menu.png");
-        bar.TrayPopup.IsOpen = false;
-        var more = commands.FirstOrDefault(c => c.HasSubmenu && c.Name == "More");
-        if (more is not null)
-            check((await Task.Run(() => TrayAppMenu.Read(entry, new[] { more }))).Count > 0,
-                "Tahoe reads real commands from the app submenu");
-        await Task.Delay(200);
-        var activeChat = commands.FirstOrDefault(c => c.Enabled && c.Name.StartsWith("Build native Windows menu bar", StringComparison.Ordinal));
-        if (activeChat is not null)
-            check(await Task.Run(() => TrayAppMenu.Run(entry, Array.Empty<TrayCommand>(), activeChat)),
-                "a Tahoe menu command activates the corresponding live app command");
-    }
-
-    private static async Task ClickScreen(FrameworkElement element, bool right = false)
-    {
-        var point = element.PointToScreen(new Point(element.ActualWidth / 2, element.ActualHeight / 2));
-        if (!Native.ClickScreenPoint((int)point.X, (int)point.Y, right))
-            throw new InvalidOperationException("Windows did not accept the test input.");
-        await Task.Delay(160);
     }
 
     private static async Task<bool> WaitUntil(Func<bool> predicate, int timeout)
@@ -542,8 +434,6 @@ internal static class DesktopSmoke
 
     [DllImport("user32.dll")]
     private static extern uint SendInput(uint count, ref Input input, int size);
-    [DllImport("user32.dll", EntryPoint = "keybd_event")]
-    private static extern void KeybdEvent(byte key, byte scan, uint flags, nuint extra);
 
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(ScreenPoint point);

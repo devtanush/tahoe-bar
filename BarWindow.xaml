@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:TahoeBar"
-        Title="Tahoe Bar" WindowStyle="None" ResizeMode="NoResize"
+        Title="Tahoe Bar" Icon="/Assets/TahoeBar.ico" WindowStyle="None" ResizeMode="NoResize"
         ShowInTaskbar="False" ShowActivated="False" Topmost="True"
         WindowStartupLocation="Manual" Width="480" Height="26" AllowsTransparency="True"
         Style="{StaticResource SurfaceTypography}"
@@ -11,7 +11,7 @@
     <Style x:Key="TimerButton" TargetType="Button">
       <Setter Property="Width" Value="27"/>
       <Setter Property="Height" Value="22"/>
-      <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -22,23 +22,34 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Trigger.EnterActions>
-                  <BeginStoryboard>
-                    <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
-                                       To="0.10" Duration="0:0:0.10"/>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </Trigger.EnterActions>
-                <Trigger.ExitActions>
-                  <BeginStoryboard>
-                    <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
-                                       To="0" Duration="0:0:0.13"/>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </Trigger.ExitActions>
+                <Setter TargetName="Hover" Property="Opacity" Value="0.10"/>
               </Trigger>
+              <Trigger Property="local:BarWindow.DesktopHovered" Value="True">
+                <Setter TargetName="Hover" Property="Opacity" Value="0.10"/>
+              </Trigger>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+                  <Condition Binding="{Binding (local:BarWindow.DesktopHovered), RelativeSource={RelativeSource TemplatedParent}}" Value="False"/>
+                  <Condition Binding="{Binding MotionEnabled, RelativeSource={RelativeSource AncestorType={x:Type local:BarWindow}}}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <MultiDataTrigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
+                                       From="0" To="0.10" Duration="0:0:0.10" FillBehavior="Stop"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </MultiDataTrigger.EnterActions>
+                <MultiDataTrigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
+                                       From="0.10" To="0" Duration="0:0:0.13" FillBehavior="Stop"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </MultiDataTrigger.ExitActions>
+              </MultiDataTrigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="Glyph" Property="Opacity" Value="0.78"/>
               </Trigger>
@@ -91,6 +102,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverSurface}"/>
               </Trigger>
+              <Trigger Property="local:BarWindow.DesktopHovered" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverSurface}"/>
+              </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="Surface" Property="Background" Value="{DynamicResource PressedSurface}"/>
                 <Setter TargetName="Progress" Property="Visibility" Value="Visible"/>
@@ -109,106 +123,110 @@
       </Setter>
     </Style>
   </Window.Resources>
-  <Border x:Name="BarSurface" Background="{StaticResource BarBackground}"
-          BorderThickness="0" ContextMenuOpening="OnContextMenuOpening">
-    <Border.ContextMenu>
-      <ContextMenu x:Name="SettingsMenu" Opened="OnMenuOpened">
-        <MenuItem Header="Edit timer duration" Click="OnDuration"/>
-        <MenuItem x:Name="StartupItem" Header="Start with Windows" IsCheckable="True" Click="OnStartupToggle"/>
-        <MenuItem Header="Exit Tahoe Bar" Click="OnExit"/>
-      </ContextMenu>
-    </Border.ContextMenu>
-    <Grid Margin="20,0,20,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto"/>
-        <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="Auto"/>
-      </Grid.ColumnDefinitions>
-      <StackPanel x:Name="LeftItems" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-        <Grid Width="50" Height="22" Margin="0,0,2,0">
-          <Button x:Name="DurationButton" Style="{StaticResource TimerButton}" Width="50" Click="OnDuration"
-                  AutomationProperties.Name="Edit timer duration">
-            <TextBlock x:Name="TimerText" Text="25:00" Width="40" VerticalAlignment="Center"
-                       Foreground="{DynamicResource PrimaryText}" FontWeight="Medium" FontSize="{StaticResource NumeralTextSize}"
-                       Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="Countdown"/>
-          </Button>
-          <TextBox x:Name="DurationInput" Visibility="Collapsed" MaxLength="5"
-                   FontWeight="Medium" FontSize="{StaticResource NumeralTextSize}" Typography.NumeralAlignment="Tabular"
-                   AutomationProperties.Name="Timer duration in minutes and seconds"
-                   Background="{StaticResource EditorSurface}" Foreground="{StaticResource PrimaryText}" CaretBrush="Black"
-                   SelectionBrush="#71717E" SelectionOpacity="0.65"
-                   BorderBrush="{DynamicResource EditorEdge}" Padding="3,0,1,0" VerticalContentAlignment="Center"
-                   PreviewKeyDown="OnDurationKeyDown" LostKeyboardFocus="OnDurationLostFocus"
-                   TextChanged="OnDurationTextChanged">
-            <TextBox.Template>
-              <ControlTemplate TargetType="TextBox">
-                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="0,0,0,1" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                  <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
-                </Border>
-              </ControlTemplate>
-            </TextBox.Template>
-          </TextBox>
+  <Grid ClipToBounds="True">
+    <Border x:Name="BarSurface" Background="{StaticResource BarBackground}"
+            BorderThickness="0" ContextMenuOpening="OnContextMenuOpening">
+      <Border.RenderTransform>
+        <TranslateTransform x:Name="RevealTransform"/>
+      </Border.RenderTransform>
+      <Border.ContextMenu>
+        <ContextMenu x:Name="SettingsMenu" Opened="OnMenuOpened" Closed="OnMenuClosed">
+          <MenuItem Header="Edit timer duration" Click="OnDuration"/>
+          <MenuItem x:Name="StartupItem" Header="Start with Windows" IsCheckable="True" Click="OnStartupToggle"/>
+          <MenuItem Header="Exit Tahoe Bar" Click="OnExit"/>
+        </ContextMenu>
+      </Border.ContextMenu>
+      <Grid>
+        <Border x:Name="ChromeSurface" Opacity="0" IsHitTestVisible="False"/>
+        <Grid Margin="20,0,20,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel x:Name="LeftItems" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid Width="50" Height="22" Margin="0,0,2,0">
+              <Button x:Name="DurationButton" Style="{StaticResource TimerButton}" Width="50" Click="OnDuration"
+                      AutomationProperties.Name="Edit timer duration">
+                <TextBlock x:Name="TimerText" Text="25:00" Width="40" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PrimaryText}" FontWeight="Medium" FontSize="{StaticResource NumeralTextSize}"
+                           Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="Countdown"/>
+              </Button>
+              <TextBox x:Name="DurationInput" Visibility="Collapsed" MaxLength="5"
+                       FontWeight="Medium" FontSize="{StaticResource NumeralTextSize}" Typography.NumeralAlignment="Tabular"
+                       AutomationProperties.Name="Timer duration in minutes and seconds"
+                       Background="{DynamicResource EditorSurface}" Foreground="{DynamicResource PrimaryText}"
+                       CaretBrush="{DynamicResource PrimaryText}" SelectionBrush="{DynamicResource EditorSelection}"
+                       SelectionTextBrush="{DynamicResource PrimaryText}" SelectionOpacity="0.65"
+                       BorderBrush="{DynamicResource EditorEdge}" Padding="3,0,1,0" VerticalContentAlignment="Center"
+                       PreviewKeyDown="OnDurationKeyDown" LostKeyboardFocus="OnDurationLostFocus"
+                       TextChanged="OnDurationTextChanged">
+                <TextBox.Template>
+                  <ControlTemplate TargetType="TextBox">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="0,0,0,1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                      <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                    </Border>
+                  </ControlTemplate>
+                </TextBox.Template>
+              </TextBox>
+            </Grid>
+            <Button x:Name="ToggleButton" Style="{StaticResource TimerButton}" Click="OnToggle"
+                    AutomationProperties.Name="Start or resume">
+              <Grid>
+                <Rectangle x:Name="PlayGlyph" Fill="{DynamicResource PrimaryText}" Width="12" Height="14">
+                  <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PlaySymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                </Rectangle>
+                <Rectangle x:Name="PauseGlyph" Fill="{DynamicResource PrimaryText}" Width="12" Height="14" Visibility="Collapsed">
+                  <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PauseSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                </Rectangle>
+              </Grid>
+            </Button>
+            <Button x:Name="RestartButton" Style="{StaticResource TimerButton}" Click="OnRestart"
+                    AutomationProperties.Name="Reset countdown and pause">
+              <Rectangle Fill="{DynamicResource PrimaryText}" Width="16" Height="16">
+                <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource ResetSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
+              </Rectangle>
+            </Button>
+            <Border Style="{StaticResource BarSpacing}" Margin="8,0"/>
+            <Button x:Name="VeilButton" Style="{StaticResource TimerButton}" Click="OnVeil"
+                    AutomationProperties.Name="Start drawing with Veil">
+              <Grid Width="27" Height="22">
+                <Border x:Name="VeilSelection" Background="{DynamicResource SelectedSurface}" CornerRadius="6" Visibility="Collapsed"/>
+                <Rectangle Fill="{DynamicResource PrimaryText}" Width="16" Height="16"
+                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PenSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                </Rectangle>
+              </Grid>
+            </Button>
+            <Button x:Name="PinButton" Style="{StaticResource TimerButton}" Click="OnPin"
+                    AutomationProperties.Name="Keep Tahoe Bar visible in fullscreen">
+              <Grid Width="27" Height="22">
+                <Border x:Name="PinSelection" Background="{DynamicResource SelectedSurface}" CornerRadius="6" Visibility="Collapsed"/>
+                <Rectangle x:Name="PinGlyph" Fill="{DynamicResource PrimaryText}" Width="15" Height="15">
+                  <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PinSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                </Rectangle>
+                <Rectangle x:Name="PinnedGlyph" Fill="{DynamicResource PrimaryText}" Width="15" Height="15" Visibility="Collapsed">
+                  <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PinnedSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                </Rectangle>
+              </Grid>
+            </Button>
+            <local:QuotaButton x:Name="MathsButton" Content="Maths" Style="{StaticResource QuotaPill}" Margin="10,0,0,0"
+                               AutomationProperties.Name="Maths quota, hold to mark done"
+                               HoldCompleted="OnMathsDone"/>
+            <local:QuotaButton x:Name="ScienceButton" Content="Science" Style="{StaticResource QuotaPill}" Margin="2,0,0,0"
+                               AutomationProperties.Name="Science quota, hold to mark done"
+                               HoldCompleted="OnScienceDone"/>
+          </StackPanel>
+          <StackPanel x:Name="RightItems" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                      FlowDirection="LeftToRight">
+            <TextBlock x:Name="DayText" VerticalAlignment="Center" FontSize="{StaticResource DateTextSize}" Foreground="{DynamicResource PrimaryText}"/>
+            <TextBlock x:Name="DateText" VerticalAlignment="Center" FontSize="{StaticResource DateTextSize}" Margin="4,0,0,0" Foreground="{DynamicResource PrimaryText}"/>
+            <TextBlock x:Name="ClockText" VerticalAlignment="Center" FontWeight="Normal" FontSize="{StaticResource DateTextSize}" Margin="7,0,0,0"
+                       Foreground="{DynamicResource PrimaryText}" Typography.NumeralAlignment="Tabular"/>
+          </StackPanel>
         </Grid>
-        <Button x:Name="ToggleButton" Style="{StaticResource TimerButton}" Click="OnToggle"
-                AutomationProperties.Name="Start or resume">
-          <Grid>
-            <Rectangle x:Name="PlayGlyph" Fill="{DynamicResource PrimaryText}" Width="12" Height="14">
-              <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PlaySymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
-            </Rectangle>
-            <Rectangle x:Name="PauseGlyph" Fill="{DynamicResource PrimaryText}" Width="12" Height="14" Visibility="Collapsed">
-              <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PauseSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
-            </Rectangle>
-          </Grid>
-        </Button>
-        <Button x:Name="RestartButton" Style="{StaticResource TimerButton}" Click="OnRestart"
-                AutomationProperties.Name="Reset countdown and pause">
-          <Rectangle Fill="{DynamicResource PrimaryText}" Width="16" Height="16">
-            <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource ResetSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
-          </Rectangle>
-        </Button>
-        <Border Style="{StaticResource BarSpacing}" Margin="8,0"/>
-        <Button x:Name="VeilButton" Style="{StaticResource TimerButton}" Click="OnVeil"
-                AutomationProperties.Name="Start drawing with Veil">
-          <Grid Width="27" Height="22">
-            <Border x:Name="VeilSelection" Background="{DynamicResource SelectedSurface}" CornerRadius="6" Visibility="Collapsed"/>
-            <Rectangle Fill="{DynamicResource PrimaryText}" Width="16" Height="16"
-                       HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource PenSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
-            </Rectangle>
-          </Grid>
-        </Button>
-        <local:QuotaButton x:Name="MathsButton" Content="Maths" Style="{StaticResource QuotaPill}" Margin="10,0,0,0"
-                           AutomationProperties.Name="Maths quota, hold to mark done"
-                           HoldCompleted="OnMathsDone"/>
-        <local:QuotaButton x:Name="ScienceButton" Content="Science" Style="{StaticResource QuotaPill}" Margin="2,0,0,0"
-                           AutomationProperties.Name="Science quota, hold to mark done"
-                           HoldCompleted="OnScienceDone"/>
-      </StackPanel>
-      <StackPanel x:Name="RightItems" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
-                  FlowDirection="LeftToRight">
-        <Button x:Name="TrayButton" Style="{StaticResource TimerButton}" Width="29" Margin="0,0,4,0"
-                Click="OnTrayClick" PreviewMouseLeftButtonDown="OnTrayPreviewMouseDown" AutomationProperties.Name="Open system tray">
-          <Grid Width="29" Height="22">
-            <Border x:Name="TraySelection" CornerRadius="6" Background="{DynamicResource SelectedSurface}" Visibility="Collapsed"/>
-            <Rectangle Fill="{DynamicResource PrimaryText}" Width="13" Height="8"
-                       HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Rectangle.OpacityMask><ImageBrush ImageSource="{StaticResource ChevronSymbol}" Stretch="Uniform"/></Rectangle.OpacityMask>
-            </Rectangle>
-          </Grid>
-        </Button>
-        <Popup x:Name="TrayPopup" PlacementTarget="{Binding ElementName=TrayButton}" Placement="Custom"
-               StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade"
-               Opened="OnTrayOpened" Closed="OnTrayClosed">
-          <local:TrayMenu x:Name="TrayPanel" PreviewKeyDown="OnTrayKeyDown"/>
-        </Popup>
-        <Border Style="{StaticResource BarSpacing}" Margin="5,0,11,0"/>
-        <TextBlock x:Name="DayText" VerticalAlignment="Center" FontSize="{StaticResource DateTextSize}" Foreground="{DynamicResource SecondaryText}"/>
-        <TextBlock Text="," VerticalAlignment="Center" FontSize="{StaticResource DateTextSize}" Margin="0,0,3,0" Foreground="{DynamicResource SecondaryText}"/>
-        <TextBlock x:Name="DateText" VerticalAlignment="Center" FontSize="{StaticResource DateTextSize}" Foreground="{DynamicResource SecondaryText}"/>
-        <TextBlock x:Name="ClockText" VerticalAlignment="Center" FontWeight="Medium" FontSize="{StaticResource NumeralTextSize}" Margin="10,0,0,0"
-                   Foreground="{DynamicResource PrimaryText}" Typography.NumeralAlignment="Tabular"/>
-      </StackPanel>
-    </Grid>
-  </Border>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

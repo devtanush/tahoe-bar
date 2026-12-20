@@ -21,94 +21,25 @@
       </DrawingGroup>
     </DrawingImage.Drawing>
   </DrawingImage>
-  <DrawingImage x:Key="ChevronSymbol">
-    <DrawingImage.Drawing>
-      <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 5,9 L 12,16 L 19,9"/>
-    </DrawingImage.Drawing>
-  </DrawingImage>
   <DrawingImage x:Key="PenSymbol">
     <DrawingImage.Drawing>
       <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 4,17 L 2.5,21 L 7,19.5 L 20.2,6.3 Q 21.8,4.7 20.2,3.1 L 19.5,2.4 Q 18,1 16.5,2.5 Z M 14.7,4.3 L 18.4,8 M 2.5,23 H 22"/>
     </DrawingImage.Drawing>
   </DrawingImage>
-  <DrawingImage x:Key="WifiSymbol">
+  <DrawingImage x:Key="PinSymbol">
     <DrawingImage.Drawing>
       <DrawingGroup>
-        <GeometryDrawing Geometry="M 2,8 Q 12,-1 22,8 M 6,12 Q 12,6.5 18,12 M 9.5,15.5 Q 12,13 14.5,15.5">
-          <GeometryDrawing.Pen><Pen Brush="{StaticResource SymbolInk}" Thickness="2.6" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
-        </GeometryDrawing>
-        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 12,17.3 A 1.8,1.8 0 1 1 12,20.9 A 1.8,1.8 0 1 1 12,17.3 Z"/>
+        <DrawingGroup.Transform><RotateTransform Angle="35" CenterX="12" CenterY="12"/></DrawingGroup.Transform>
+        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 7,3 H 17 L 15,5 V 10 L 19,14 V 15 H 5 V 14 L 9,10 V 5 Z M 12,15 V 22"/>
       </DrawingGroup>
     </DrawingImage.Drawing>
   </DrawingImage>
-  <DrawingImage x:Key="VolumeSymbol">
+  <DrawingImage x:Key="PinnedSymbol">
     <DrawingImage.Drawing>
       <DrawingGroup>
-        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 2.5,8 H 6 L 11,3 Q 12,2 12,3.5 V 20.5 Q 12,22 11,21 L 6,16 H 2.5 Q 1,16 1,14.5 V 9.5 Q 1,8 2.5,8 Z"/>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 15,7 Q 20,12 15,17 M 18,3.5 Q 26,12 18,20.5"/>
+        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 7,3 H 17 L 15,5 V 10 L 19,14 V 15 H 5 V 14 L 9,10 V 5 Z"/>
+        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 12,15 V 22"/>
       </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="KeyboardSymbol">
-    <DrawingImage.Drawing>
-      <DrawingGroup>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 3,5 H 21 Q 23,5 23,7 V 17 Q 23,19 21,19 H 3 Q 1,19 1,17 V 7 Q 1,5 3,5 Z"/>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 5,9 H 5.3 M 9.5,9 H 9.8 M 14,9 H 14.3 M 18.5,9 H 18.8 M 5,12.5 H 5.3 M 9.5,12.5 H 9.8 M 14,12.5 H 14.3 M 18.5,12.5 H 18.8 M 7,16 H 17"/>
-      </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="BatterySymbol">
-    <DrawingImage.Drawing>
-      <DrawingGroup>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 3,5.5 H 19 Q 21,5.5 21,7.5 V 16.5 Q 21,18.5 19,18.5 H 3 Q 1,18.5 1,16.5 V 7.5 Q 1,5.5 3,5.5 Z M 24,10 V 14"/>
-        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 5,8.4 H 17 Q 18,8.4 18,9.4 V 14.6 Q 18,15.6 17,15.6 H 5 Q 4,15.6 4,14.6 V 9.4 Q 4,8.4 5,8.4 Z"/>
-      </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="ChargingSymbol">
-    <DrawingImage.Drawing>
-      <DrawingGroup>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 3,5.5 H 19 Q 21,5.5 21,7.5 V 16.5 Q 21,18.5 19,18.5 H 3 Q 1,18.5 1,16.5 V 7.5 Q 1,5.5 3,5.5 Z M 24,10 V 14"/>
-        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 13,2 L 6,13 H 11 L 9.8,22 L 17.8,10.4 H 12.6 Z"/>
-      </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="BluetoothSymbol">
-    <DrawingImage.Drawing>
-      <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 12,2 V 22 L 19,15.5 L 5,5.5 M 5,18.5 L 19,8.5 L 12,2"/>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="MicrophoneSymbol">
-    <DrawingImage.Drawing>
-      <DrawingGroup>
-        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 12,2 A 4,4 0 0 1 16,6 V 11 A 4,4 0 0 1 8,11 V 6 A 4,4 0 0 1 12,2 Z"/>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 5,10 V 11 A 7,7 0 0 0 19,11 V 10 M 12,18 V 22 M 8,22 H 16"/>
-      </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="BellSymbol">
-    <DrawingImage.Drawing>
-      <DrawingGroup>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 12,3 A 6,6 0 0 1 18,9 V 12 Q 18,15 21,18 H 3 Q 6,15 6,12 V 9 A 6,6 0 0 1 12,3 Z M 10,20 Q 12,23 14,20"/>
-      </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="SunSymbol">
-    <DrawingImage.Drawing>
-      <DrawingGroup>
-        <GeometryDrawing Brush="{StaticResource SymbolInk}" Geometry="M 12,7 A 5,5 0 1 1 12,17 A 5,5 0 1 1 12,7 Z"/>
-        <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 12,1 V 4 M 12,20 V 23 M 1,12 H 4 M 20,12 H 23 M 4.2,4.2 L 6.4,6.4 M 17.6,17.6 L 19.8,19.8 M 4.2,19.8 L 6.4,17.6 M 17.6,6.4 L 19.8,4.2"/>
-      </DrawingGroup>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="DisplaySymbol">
-    <DrawingImage.Drawing>
-      <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 3,3 H 21 Q 23,3 23,5 V 16 Q 23,18 21,18 H 3 Q 1,18 1,16 V 5 Q 1,3 3,3 Z M 12,18 V 22 M 7,22 H 17"/>
-    </DrawingImage.Drawing>
-  </DrawingImage>
-  <DrawingImage x:Key="OpenSymbol">
-    <DrawingImage.Drawing>
-      <GeometryDrawing Pen="{StaticResource SymbolStroke}" Geometry="M 13,3 H 21 V 11 M 21,3 L 10,14 M 10,5 H 5 Q 3,5 3,7 V 19 Q 3,21 5,21 H 17 Q 19,21 19,19 V 14"/>
     </DrawingImage.Drawing>
   </DrawingImage>
 </ResourceDictionary>

@@ -3,7 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
   <FontFamily x:Key="InterfaceFont">SF Pro Text</FontFamily>
   <sys:Double x:Key="BarTextSize">13</sys:Double>
-  <sys:Double x:Key="DateTextSize">12.5</sys:Double>
+  <sys:Double x:Key="DateTextSize">13.5</sys:Double>
   <sys:Double x:Key="NumeralTextSize">13.5</sys:Double>
   <sys:Double x:Key="MenuTitleSize">12.5</sys:Double>
   <sys:Double x:Key="MenuLabelSize">11</sys:Double>
@@ -17,8 +17,7 @@
     <Setter Property="UseLayoutRounding" Value="True"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
   </Style>
-  <SolidColorBrush x:Key="BarBackground" Color="#E5E5E5"/>
-  <SolidColorBrush x:Key="AmbientBarTint" Color="#1AFFFFFF"/>
+  <SolidColorBrush x:Key="BarBackground" Color="#000000"/>
   <SolidColorBrush x:Key="AmbientMenuTint" Color="#4D000000"/>
   <SolidColorBrush x:Key="MenuBackground" Color="#E5E5E5"/>
   <SolidColorBrush x:Key="MenuEdge" Color="#30000000"/>
@@ -33,7 +32,8 @@
   <SolidColorBrush x:Key="CompletedText" Color="#14602E"/>
   <SolidColorBrush x:Key="CompletionDot" Color="#22783C"/>
   <SolidColorBrush x:Key="PendingDot" Color="#66000000"/>
-  <SolidColorBrush x:Key="EditorSurface" Color="#B0FFFFFF"/>
+  <SolidColorBrush x:Key="EditorSurface" Color="#35FFFFFF"/>
   <SolidColorBrush x:Key="EditorEdge" Color="#70000000"/>
-  <SolidColorBrush x:Key="IconWell" Color="#0E000000"/>
+  <SolidColorBrush x:Key="EditorSelection" Color="#55000000"/>
+  <SolidColorBrush x:Key="EditorError" Color="#A62E25"/>
 </ResourceDictionary>

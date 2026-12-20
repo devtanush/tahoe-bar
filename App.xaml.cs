@@ -17,6 +17,10 @@ public partial class App : Application
     private readonly Dictionary<string, BarWindow> bars = new();
     private readonly Countdown countdown = new(Preferences.LoadDuration());
     private readonly DispatcherTimer tick = new(DispatcherPriority.Background);
+    private readonly DispatcherTimer appearance = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromMilliseconds(200)
+    };
     private readonly DispatcherTimer layout = new(DispatcherPriority.Background)
     {
         Interval = TimeSpan.FromMilliseconds(120)
@@ -31,6 +35,7 @@ public partial class App : Application
     private Quotas completedQuotas;
     private VeilIntegration.LegacyObserver? legacyVeil;
     private DispatcherOperation? legacyVeilRefresh;
+    internal bool Pinned { get; private set; } = Preferences.LoadPinned();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -55,6 +60,10 @@ public partial class App : Application
         }
 
         tick.Tick += (_, _) => Refresh();
+        appearance.Tick += (_, _) =>
+        {
+            foreach (var bar in bars.Values) bar.RefreshContrast();
+        };
         legacyVeil = new VeilIntegration.LegacyObserver(QueueLegacyVeilRefresh);
         layout.Tick += (_, _) =>
         {
@@ -64,14 +73,23 @@ public partial class App : Application
         SyncMonitors();
         Refresh();
         tick.Start();
+        appearance.Start();
+#if !DESKTOP_SMOKE_TEST
+        // Register the quicker logon path after the first frame, without delaying launch.
+        _ = Task.Run(() =>
+        {
+            try { StartupRegistration.Migrate(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException) { }
+        });
+#endif
 #if DESKTOP_SMOKE_TEST
         _ = e.Args.Contains("--veil-only", StringComparer.Ordinal)
             ? DesktopSmoke.RunVeilOnly(this, bars)
+            : e.Args.Contains("--desktop-clear-only", StringComparer.Ordinal)
+            ? AmbientVisualSmoke.RunDesktopClear(this, bars)
             : e.Args.Contains("--visual-only", StringComparer.Ordinal)
             ? AmbientVisualSmoke.Run(this, bars)
-            : e.Args.Contains("--tray-only", StringComparer.Ordinal)
-                ? DesktopSmoke.RunTrayOnly(this, bars)
-                : DesktopSmoke.Run(this, bars, countdown);
+            : DesktopSmoke.Run(this, bars, countdown);
 #endif
     }
 
@@ -101,6 +119,26 @@ public partial class App : Application
     internal void RestartTimer() { countdown.Restart(); Refresh(); }
 
     internal TimeSpan TimerDuration => countdown.Duration;
+
+    internal void TogglePin(BarWindow caller)
+    {
+        Pinned = !Pinned;
+        foreach (var bar in bars.Values) bar.RenderPin(Pinned);
+        try { Preferences.SavePinned(Pinned); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(caller, "The pin setting is active. Windows blocked saving it for next time.",
+                "Tahoe Bar", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    internal void RevealKeyboardBar()
+    {
+        BarWindow? bar = null;
+        if (Native.TryGetPointer(out int x, out int y))
+            bar = bars.Values.FirstOrDefault(candidate => candidate.ContainsPointer(x, y));
+        (bar ?? bars.Values.FirstOrDefault())?.RevealForKeyboard();
+    }
 
     internal void CompleteQuota(BarWindow bar, Quotas subject)
     {
@@ -197,6 +235,11 @@ public partial class App : Application
     private void SyncMonitors()
     {
         var monitors = Native.GetMonitors();
+        if (monitors.Count == 0)
+        {
+            QueueLayout();
+            return;
+        }
         var active = monitors.Select(monitor => monitor.Device).ToHashSet();
         foreach (var device in bars.Keys.Where(device => !active.Contains(device)).ToArray())
         {
@@ -240,7 +283,7 @@ public partial class App : Application
             var format = new CultureInfo(culture.Name, useUserOverride: true);
             time = FormatClock(now, format);
             day = now.ToString("dddd", format);
-            date = now.ToString("M", format);
+            date = FormatDate(now, format);
             clockInstant = now;
             localeChanged = false;
         }
@@ -267,6 +310,9 @@ public partial class App : Application
         return $"{time.ToString("h:mm", culture)} {period}";
     }
 
+    internal static string FormatDate(DateTimeOffset time, CultureInfo culture) =>
+        time.ToString(culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), culture);
+
     internal static DateOnly QuotaDateFor(DateTimeOffset localTime)
     {
         var date = DateOnly.FromDateTime(localTime.Date);
@@ -276,6 +322,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         tick.Stop();
+        appearance.Stop();
         layout.Stop();
         legacyVeilRefresh?.Abort();
         legacyVeil?.Dispose();

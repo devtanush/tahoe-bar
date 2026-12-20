@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using Microsoft.Win32;
 
 namespace TahoeBar;
 
@@ -10,8 +9,6 @@ internal enum Quotas { None = 0, Maths = 1, Science = 2 }
 
 internal static class Preferences
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunName = "TahoeBar";
 #if DESKTOP_SMOKE_TEST
     private static readonly string DirectoryPath = Path.Combine(AppContext.BaseDirectory, "SmokePreferences");
 #else
@@ -19,26 +16,18 @@ internal static class Preferences
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TahoeBar");
 #endif
     private static readonly string DurationFile = Path.Combine(DirectoryPath, "duration.txt");
+    private static readonly string PinFile = Path.Combine(DirectoryPath, "pinned.txt");
 
-    private static string StartupCommand => $"\"{Environment.ProcessPath}\"";
+    public static bool StartsWithWindows { get => StartupRegistration.Enabled; set => StartupRegistration.Enabled = value; }
 
-    public static bool StartsWithWindows
+    public static bool LoadPinned()
     {
-        get
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue(RunName) is string command &&
-                command.Equals(StartupCommand, StringComparison.OrdinalIgnoreCase);
-        }
-        set
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value)
-                key.SetValue(RunName, StartupCommand, RegistryValueKind.String);
-            else
-                key.DeleteValue(RunName, throwOnMissingValue: false);
-        }
+        try { return bool.TryParse(File.ReadAllText(PinFile), out bool pinned) && pinned; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
+
+    public static void SavePinned(bool pinned) => SaveText(PinFile, pinned.ToString());
 
     public static TimeSpan LoadDuration()
     {
