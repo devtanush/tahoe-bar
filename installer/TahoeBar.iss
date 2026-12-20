@@ -8,7 +8,7 @@
 [Setup]
 AppId={{CE326DF8-F6C1-4AEF-AD2D-2B90F5DC8A5C}
 AppName=Tahoe Bar
-AppVersion=1.2.0
+AppVersion=1.2.1
 AppPublisher=devtanush
 AppPublisherURL=https://github.com/devtanush/tahoe-bar
 AppSupportURL=https://github.com/devtanush/tahoe-bar/issues
@@ -25,7 +25,7 @@ Compression=none
 RestartApplications=no
 UninstallDisplayIcon={app}\TahoeBar.exe
 SetupIconFile=..\Assets\TahoeBar.ico
-VersionInfoVersion=1.2.0.0
+VersionInfoVersion=1.2.1.0
 VersionInfoDescription=Tahoe Bar Setup
 
 [Files]
