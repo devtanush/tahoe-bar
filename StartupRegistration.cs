@@ -36,7 +36,7 @@ internal static class StartupRegistration
         lock (Gate)
         {
             // Existing users retain their preference, while new users remain opted out.
-            if (LegacyEnabled()) Enable();
+            if (LegacyEnabled() || ScheduledEnabled(needsUpgrade: true)) Enable();
         }
     }
 
@@ -96,7 +96,7 @@ internal static class StartupRegistration
         }
     }
 
-    private static bool ScheduledEnabled()
+    private static bool ScheduledEnabled(bool needsUpgrade = false)
     {
         bool enabled = false;
         try
@@ -105,7 +105,16 @@ internal static class StartupRegistration
             {
                 var task = FindTask(folder);
                 if (task is null) return;
-                try { enabled = IsEnabledTask(task); }
+                try
+                {
+                    enabled = IsEnabledTask(task);
+                    if (enabled && needsUpgrade)
+                    {
+                        var xml = XDocument.Parse((string)((dynamic)task).Xml);
+                        XNamespace ns = xml.Root!.Name.Namespace;
+                        enabled = (string?)xml.Root.Element(ns + "Settings")?.Element(ns + "Priority") != "4";
+                    }
+                }
                 finally { Release(task); }
             });
         }
@@ -152,13 +161,14 @@ internal static class StartupRegistration
         XElement Element(string name, object? value = null) => new(ns + name, value);
         return new XElement(ns + "Task", new XAttribute("version", "1.2"),
             Element("RegistrationInfo", Element("Description", "Start Tahoe Bar at Windows sign-in")),
-            Element("Triggers", Element("LogonTrigger", new object[] { Element("Enabled", true), Element("UserId", user) })),
+            Element("Triggers", Element("LogonTrigger", new object[] { Element("Enabled", true), Element("UserId", user), Element("Delay", "PT0S") })),
             Element("Principals", new XElement(ns + "Principal", new XAttribute("id", "Author"),
                 Element("UserId", user), Element("LogonType", "InteractiveToken"), Element("RunLevel", "LeastPrivilege"))),
             Element("Settings", new object[] { Element("MultipleInstancesPolicy", "IgnoreNew"),
                 Element("DisallowStartIfOnBatteries", false), Element("StopIfGoingOnBatteries", false),
                 Element("StartWhenAvailable", true), Element("ExecutionTimeLimit", "PT0S"),
-                Element("RunOnlyIfNetworkAvailable", false), Element("Enabled", true) }),
+                Element("RunOnlyIfNetworkAvailable", false), Element("RunOnlyIfIdle", false),
+                Element("Enabled", true), Element("Priority", 4) }),
             new XElement(ns + "Actions", new XAttribute("Context", "Author"),
                 Element("Exec", new object[] { Element("Command", Executable), Element("WorkingDirectory", Path.GetDirectoryName(Executable)) })))
             .ToString(SaveOptions.DisableFormatting);

@@ -94,7 +94,8 @@ public partial class BarWindow : Window
         source.AddHook(WindowMessage);
         Native.SetUtilityStyle(handle);
         RefreshMaterial();
-        Position(monitor);
+        // Paint the bar before making synchronous requests to Explorer at logon.
+        Position(monitor, reserve: false);
         RenderPin(app.Pinned);
         Loaded += (_, _) => Dispatcher.BeginInvoke(RefreshContrast, DispatcherPriority.ApplicationIdle);
     }
@@ -245,8 +246,9 @@ public partial class BarWindow : Window
         }
     }
 
-    internal void Position(Native.Monitor monitor)
+    internal void Position(Native.Monitor monitor, bool reserve = true)
     {
+        if (closed) return;
         this.monitor = monitor;
         bool primary = monitor.Bounds.Left == 0 && monitor.Bounds.Top == 0;
         if (primary && !hotkeyRegistered) hotkeyRegistered = Native.RegisterKeyboardReveal(handle);
@@ -256,7 +258,7 @@ public partial class BarWindow : Window
             hotkeyRegistered = false;
         }
         var data = new Native.AppBarData(handle);
-        if (!registered && callback != 0)
+        if (reserve && !registered && callback != 0 && Native.ShellReady)
         {
             data.Callback = callback;
             registered = Native.SHAppBarMessage(Native.AppBarNew, ref data) != 0;

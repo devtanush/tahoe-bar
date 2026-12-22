@@ -254,7 +254,7 @@ public partial class App : Application
                 bars.Add(monitor.Device, bar);
                 bar.Show();
             }
-            bar.Position(monitor);
+            else bar.Position(monitor);
         }
         RefreshVeil();
         Refresh();

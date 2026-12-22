@@ -61,6 +61,11 @@ internal static class Native
 
     internal record Monitor(string Device, Rect Bounds, Rect WorkArea, uint Dpi);
 
+    internal static bool ShellReady => FindWindow("Shell_TrayWnd", null) != 0;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint FindWindow(string className, string? title);
+
     internal static bool Contains(Rect bounds, int x, int y) => x >= bounds.Left && x < bounds.Right &&
         y >= bounds.Top && y < bounds.Bottom;
 
