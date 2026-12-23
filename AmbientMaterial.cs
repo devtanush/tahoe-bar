@@ -1,6 +1,5 @@
 using System;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -29,11 +28,10 @@ internal static class AmbientMaterial
         }
     }
 
-    internal static void ApplyBar(Window window, HwndSource source, Border surface)
+    internal static void ApplyBar(Window window, HwndSource source)
     {
         source.CompositionTarget.BackgroundColor = Colors.Transparent;
         window.Background = Brushes.Transparent;
-        surface.Background = (Brush)window.FindResource("BarBackground");
     }
 
     internal static Color OpaqueColor

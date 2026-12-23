@@ -45,8 +45,9 @@ internal static class AmbientVisualSmoke
             await Task.Delay(600);
             if (!wasDesktop) ToggleDesktop();
             await Task.Delay(1500);
-            Check(bar.BarSurface.Background is SolidColorBrush { Color.A: 0 } && bar.ChromeSurface.Opacity < .01,
-                "desktop background and chrome are fully transparent");
+            Check(bar.Background is SolidColorBrush { Color.A: 0 } &&
+                bar.BarSurface.Background is SolidColorBrush { Color.A: 0 },
+                "desktop window and bar background are fully transparent");
             Check(bar.DesktopMenuPointerInstalled, "desktop context-menu input is registered");
             foreach (Button button in new Button[] { bar.DurationButton, bar.ToggleButton, bar.RestartButton,
                 bar.VeilButton, bar.PinButton, bar.MathsButton, bar.ScienceButton })
@@ -132,11 +133,11 @@ internal static class AmbientVisualSmoke
 
             Check(await WaitFor(() => Native.GetForegroundWindow() == backdropHandle && bar.IsVisible &&
                 bar.BarSurface.Opacity > .99), "normal test surface is active and its bar visible");
-            bool BlackFallback() => bar.ChromeSurface.Opacity > .99 &&
-                bar.ChromeSurface.Background is SolidColorBrush { Color: var color } && color == Colors.Black &&
+            bool PureBlack() => bar.BarSurface.Opacity > .99 &&
+                bar.BarSurface.Background is SolidColorBrush { Color: var color } && color == Colors.Black &&
                 Bright(bar.TimerText.Foreground) && Bright(bar.ClockText.Foreground);
-            Check(await WaitFor(() => BlackFallback() && Green(bar.MathsButton.Foreground, true) &&
-                Green(bar.ScienceButton.Foreground, true)), "unavailable title color uses black with a legible light palette");
+            Check(await WaitFor(() => PureBlack() && Green(bar.MathsButton.Foreground, true) &&
+                Green(bar.ScienceButton.Foreground, true)), "application bar is black with a legible light palette");
             Check(Bright(bar.PlayGlyph.Fill) && Bright(bar.PinGlyph.Fill) && Bright(bar.PinnedGlyph.Fill)
                 && Bright(bar.ToggleButton.Foreground) && Bright(bar.VeilButton.Foreground) && Bright(bar.RestartButton.Foreground),
                 "all timer and utility icons use the same light palette on dark surfaces");
@@ -162,42 +163,23 @@ internal static class AmbientVisualSmoke
             Native.ClickScreenPoint(400, 95, false);
             uint blue = 0x00994B22, pale = 0x00D3E7F5;
             Check(DwmSetWindowAttribute(captionHandle, 35, ref blue, sizeof(uint)) == 0, "DWM caption color applied to QA window");
-            bool CaptionMatches(Color expected) => bar.ChromeSurface.Opacity > .99 &&
-                bar.ChromeSurface.Background is SolidColorBrush solid &&
-                Math.Abs(solid.Color.R - expected.R) <= 3 && Math.Abs(solid.Color.G - expected.G) <= 3 &&
-                Math.Abs(solid.Color.B - expected.B) <= 3;
-            Check(await WaitFor(() => CaptionMatches(Color.FromRgb(0x22, 0x4B, 0x99)) && Bright(bar.TimerText.Foreground)
-                && Bright(bar.ClockText.Foreground)), "bar follows the active window's dark blue caption");
-            await Task.Delay(200);
+            await Task.Delay(700);
+            Check(PureBlack(), "bar stays pure black over a dark blue caption");
             CaptureBar("caption-dark.png");
             DwmSetWindowAttribute(captionHandle, 35, ref pale, sizeof(uint));
-            bool captionAnimation = false;
-            bool textAnimation = false;
-            for (int i = 0; i < 60 && !(captionAnimation && textAnimation); i++)
-            {
-                await Task.Delay(12);
-                if (bar.ChromeSurface.Background is SolidColorBrush ink && ink.HasAnimatedProperties &&
-                    ink.Color.R is > 45 and < 230) captionAnimation = true;
-                if (bar.TimerText.Foreground is SolidColorBrush textInk && textInk.HasAnimatedProperties &&
-                    textInk.Color.R is > 40 and < 225) textAnimation = true;
-            }
-            Check(!SystemParameters.ClientAreaAnimation || captionAnimation, "caption color changes are animated");
-            Check(!SystemParameters.ClientAreaAnimation || textAnimation, "foreground contrast changes are animated");
-            Check(await WaitFor(() => CaptionMatches(Color.FromRgb(0xF5, 0xE7, 0xD3)) && !Bright(bar.TimerText.Foreground)
-                && !Bright(bar.ClockText.Foreground)), "caption color and all foreground palettes update together");
-            await Task.Delay(200);
+            await Task.Delay(700);
+            Check(PureBlack(), "bar stays pure black and text stays light over a pale caption");
             CaptureBar("caption-light.png");
             uint systemDefault = 0xffffffff;
             DwmSetWindowAttribute(captionHandle, 35, ref systemDefault, sizeof(uint));
-            Check(await WaitFor(() => Native.TryGetCaption(monitor, captionHandle, out var caption, out var explicitColor) &&
-                (explicitColor ?? MenuBackdrop.ReadCaptionColor(captionHandle, caption)) is Color sampled &&
-                CaptionMatches(sampled)), "system-default caption is sampled from its visible chrome");
+            await Task.Delay(700);
+            Check(PureBlack(), "bar stays pure black over the system-default caption");
             captionWindow.Close();
             captionWindow = null;
             backdrop.Activate();
             Native.ClickScreenPoint(testBounds.Left + (testBounds.Right - testBounds.Left) / 3,
                 testBounds.Top + (testBounds.Bottom - testBounds.Top) / 3, false);
-            Check(await WaitFor(BlackFallback), "caption material fades back to solid black when the color disappears");
+            Check(await WaitFor(PureBlack), "switching applications preserves the pure black background");
 
             // Cover the actual display and exercise the pointer against the native HWND.
             bool BarIsTop() => Native.WindowAtPoint((rect.Left + rect.Right) / 2, rect.Top + 12) == hwnd;
@@ -231,7 +213,7 @@ internal static class AmbientVisualSmoke
                 Check(sliding, "fullscreen reveal renders intermediate slide and opacity values");
             }
             Check(await WaitFor(() => bar.IsVisible && BarIsTop() && bar.BarSurface.Opacity > .99), "top-edge hover reveals fullscreen bar");
-            Check(await WaitFor(BlackFallback), "fullscreen hover reveal uses the black fallback with light controls");
+            Check(await WaitFor(PureBlack), "fullscreen hover reveal uses pure black with light controls");
             await Task.Delay(200);
             CaptureBar("fullscreen-hover.png");
             SetCursorPos(rect.Left + 150, rect.Top + 12);

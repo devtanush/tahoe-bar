@@ -137,7 +137,6 @@
         </ContextMenu>
       </Border.ContextMenu>
       <Grid>
-        <Border x:Name="ChromeSurface" Opacity="0" IsHitTestVisible="False"/>
         <Grid Margin="20,0,20,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>

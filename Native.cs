@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows.Media;
 
 namespace TahoeBar;
 
@@ -132,43 +131,11 @@ internal static class Native
     private static bool CoversMonitor(Rect frame, Rect bounds, int tolerance = 2) => frame.Left <= bounds.Left + tolerance &&
         frame.Top <= bounds.Top + tolerance && frame.Right >= bounds.Right - tolerance && frame.Bottom >= bounds.Bottom - tolerance;
 
-    internal static bool TryGetCaption(Monitor monitor, nint window, out Rect caption, out Color? color)
-    {
-        caption = default;
-        color = null;
-        if (!IsApplicationWindow(window) || !TryGetFrame(window, out var frame) ||
-            CoversMonitor(frame, monitor.Bounds)) return false;
-        var bounds = monitor.Bounds;
-        if (!IsOnMonitor(window, monitor)) return false;
-
-        // Standard captions and resizable custom chrome (including browser tabs).
-        const int thickFrame = 0x00040000;
-        if (!HasCaption(window) && (GetWindowLong(window, -16) & thickFrame) == 0) return false;
-        int dpi = (int)monitor.Dpi;
-        int inset = Math.Max(2, 4 * dpi / 96);
-        int height = Math.Max(12, GetSystemMetricsForDpi(4, (uint)dpi));
-        caption = new Rect
-        {
-            Left = Math.Max(bounds.Left, frame.Left + inset),
-            Right = Math.Min(bounds.Right, frame.Right - inset),
-            Top = Math.Max(bounds.Top, frame.Top + inset),
-            Bottom = Math.Min(bounds.Bottom, frame.Top + height)
-        };
-        if (caption.Right - caption.Left < 80 || caption.Bottom - caption.Top < 3) return false;
-
-        // Colorref values outside 24 bits are the DWM default/none sentinels.
-        if (DwmGetWindowAttribute(window, 35, out uint nativeColor, sizeof(uint)) == 0 && nativeColor <= 0xffffff)
-            color = Color.FromRgb((byte)nativeColor, (byte)(nativeColor >> 8), (byte)(nativeColor >> 16));
-        return true;
-    }
-
-    private static bool HasCaption(nint window) => (GetWindowLong(window, -16) & 0x00C00000) == 0x00C00000;
-
     internal static bool IsDesktopVisible(Monitor monitor, nint foreground)
     {
         if (IsDesktopWindow(foreground)) return true;
         // On displays other than the foreground application's monitor, use the
-        // actual desktop surface instead of treating a missing caption as desktop.
+        // actual desktop surface to distinguish an application from the desktop.
         if (IsApplicationWindow(foreground) && IsOnMonitor(foreground, monitor)) return false;
         var bounds = monitor.Bounds;
         return IsDesktopWindow(WindowAtPoint((bounds.Left + bounds.Right) / 2,
@@ -220,7 +187,6 @@ internal static class Native
     [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect bounds);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint window, StringBuilder name, int length);
-    [DllImport("user32.dll")] private static extern int GetSystemMetricsForDpi(int index, uint dpi);
     [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint window, uint flags);
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(ScreenPoint point, uint flags);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, uint attribute, out uint value, int size);

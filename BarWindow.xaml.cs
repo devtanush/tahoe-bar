@@ -29,8 +29,6 @@ public partial class BarWindow : Window
     private bool editingDuration;
     private bool closed;
     private Native.Rect? applied;
-    private bool transparencyEnabled;
-    private readonly TitleBarMaterial titleMaterial;
     private MenuBackdrop.ContrastStrip? desktopContrast;
     private bool desktopMaterial;
     private DesktopMenuPointer? desktopMenuPointer;
@@ -85,7 +83,6 @@ public partial class BarWindow : Window
             AmbientMaterial.ApplyForegroundPalette(item, light: true);
             contrastStates[item] = true;
         }
-        titleMaterial = new TitleBarMaterial(ChromeSurface);
         revealTimer.Tick += OnRevealTick;
         PreviewKeyDown += OnBarKeyDown;
         Deactivated += OnBarDeactivated;
@@ -104,9 +101,7 @@ public partial class BarWindow : Window
     {
         if (source is null)
             return;
-        transparencyEnabled = AmbientMaterial.TransparencyEnabled;
-        AmbientMaterial.ApplyBar(this, source, BarSurface);
-        SetDesktopMaterial(false);
+        AmbientMaterial.ApplyBar(this, source);
         desktopContrast = null;
         Dispatcher.BeginInvoke(RefreshContrast, DispatcherPriority.ApplicationIdle);
     }
@@ -120,34 +115,18 @@ public partial class BarWindow : Window
         if (!desktopMaterial && !SettingsMenu.IsOpen &&
             Native.WindowAtPoint((bounds.Left + bounds.Right) / 2, (bounds.Top + bounds.Bottom) / 2) != handle)
             Native.Raise(handle);
+        bool wasDesktop = desktopMaterial;
         if (!editingDuration && !keyboardReveal && !SettingsMenu.IsOpen)
         {
-            Color? caption = null;
             nint foreground = Native.GetForegroundWindow();
-            bool desktop = !fullscreen && transparencyEnabled && Native.IsDesktopVisible(monitor, foreground);
-            if (!desktop && !fullscreen && !SystemParameters.HighContrast &&
-                Native.TryGetCaption(monitor, foreground, out var captionBounds, out var explicitColor))
-                caption = explicitColor ?? MenuBackdrop.ReadCaptionColor(foreground, captionBounds);
-            if (desktop && !desktopMaterial)
-            {
-                // Start the desktop material behind the existing opaque layer so
-                // returning to the desktop can crossfade without a black flash.
-                if (titleMaterial.Target is null) titleMaterial.Update(Colors.Black, animate: false);
-                BarSurface.Background = Brushes.Transparent;
-            }
-            SetDesktopMaterial(desktop);
-            titleMaterial.Update(desktop ? null : caption ?? Colors.Black);
+            SetDesktopMaterial(!fullscreen && Native.IsDesktopVisible(monitor, foreground));
         }
 
-        if (desktopMaterial && !titleMaterial.CoversBackdrop)
+        // Wait for the transparent surface to render before sampling the wallpaper.
+        if (desktopMaterial && wasDesktop)
             desktopContrast = BarBackdrop.ReadContrast(bounds) ?? desktopContrast;
-        else if (!desktopMaterial && ChromeSurface.Opacity >= .999 &&
-            (BarSurface.Background is not SolidColorBrush background || background.Color != Colors.Black))
-        {
-            BarSurface.Background = (Brush)FindResource("BarBackground");
-        }
 
-        UpdatePalette(titleMaterial.Target ?? Colors.Black, animate: true,
+        UpdatePalette(Colors.Black, animate: desktopMaterial && wasDesktop,
             strip: desktopMaterial ? desktopContrast : null);
     }
 
@@ -155,6 +134,7 @@ public partial class BarWindow : Window
     {
         if (desktopMaterial == desktop) return;
         desktopMaterial = desktop;
+        BarSurface.Background = desktop ? Brushes.Transparent : (Brush)FindResource("BarBackground");
         if (desktop)
         {
             desktopMenuPointer = new DesktopMenuPointer(DesktopMenuHit, (x, y) =>
@@ -375,8 +355,7 @@ public partial class BarWindow : Window
             if (fullscreen)
             {
                 SetDesktopMaterial(false);
-                titleMaterial.Update(Colors.Black, animate: IsVisible);
-                UpdatePalette(Colors.Black, animate: IsVisible);
+                UpdatePalette(Colors.Black, animate: false);
             }
         }
         UpdateReveal();
@@ -562,7 +541,7 @@ public partial class BarWindow : Window
                 case Native.SettingChanged:
                     MotionEnabled = SystemParameters.ClientAreaAnimation;
                     string? setting = wParam == 0 && lParam != 0 ? Marshal.PtrToStringUni(lParam) : null;
-                    if (AmbientMaterial.TransparencyEnabled != transparencyEnabled || setting == "ImmersiveColorSet")
+                    if (setting == "ImmersiveColorSet")
                         RefreshMaterial();
                     else if (wParam == 0x14 || setting is "Wallpaper" or "Desktop")
                         Dispatcher.BeginInvoke(RefreshContrast, DispatcherPriority.Background);

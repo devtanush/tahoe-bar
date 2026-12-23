@@ -86,37 +86,6 @@ internal static class MenuBackdrop
         return samples;
     }
 
-    internal static Color? ReadCaptionColor(nint window, Native.Rect caption)
-    {
-        int width = caption.Right - caption.Left;
-        int height = caption.Bottom - caption.Top;
-        // Keep away from the icon, window title and caption buttons. The median
-        // tolerates a few tab labels and other custom chrome details.
-        int x = caption.Left + width / 4;
-        int sampleWidth = width / 2;
-        int y = caption.Top + height / 2;
-        if (Native.WindowAtPoint(x, y) != window ||
-            Native.WindowAtPoint(x + sampleWidth - 1, y) != window ||
-            Native.WindowAtPoint(x + sampleWidth / 2, y) != window) return null;
-
-        const int count = 15;
-        var pixels = Capture(x, y, sampleWidth, Math.Max(1, height / 4), count, 1);
-        if (pixels is null) return null;
-        var red = new byte[count]; var green = new byte[count]; var blue = new byte[count];
-        for (int i = 0; i < count; i++)
-        {
-            red[i] = pixels[i * 4 + 2]; green[i] = pixels[i * 4 + 1]; blue[i] = pixels[i * 4];
-        }
-        Array.Sort(red); Array.Sort(green); Array.Sort(blue);
-        var color = Color.FromRgb(red[count / 2], green[count / 2], blue[count / 2]);
-        int similar = 0;
-        for (int i = 0; i < count; i++)
-            if (Math.Abs(pixels[i * 4 + 2] - color.R) <= 24 &&
-                Math.Abs(pixels[i * 4 + 1] - color.G) <= 24 && Math.Abs(pixels[i * 4] - color.B) <= 24)
-                similar++;
-        return similar >= 9 ? color : null;
-    }
-
     internal sealed record ContrastStrip(int Left, int Width, double[] Samples)
     {
         internal double Luminance(double start, double end)
